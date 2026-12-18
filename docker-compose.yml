@@ -1,0 +1,49 @@
+services:
+  mongo:
+    image: mongo:8.0
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping:1}).ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./backend
+    environment:
+      SOUNDARYA_PRODUCTION: "${SOUNDARYA_PRODUCTION:-false}"
+      SOUNDARYA_DEMO_CATALOG: "${SOUNDARYA_DEMO_CATALOG:-false}"
+      SOUNDARYA_MONGO_URI: "${SOUNDARYA_MONGO_URI-mongodb://mongo:27017}"
+      SOUNDARYA_MONGO_DATABASE: "${SOUNDARYA_MONGO_DATABASE:-soundarya}"
+      SOUNDARYA_SITE_ORIGIN: "${SOUNDARYA_SITE_ORIGIN:-http://localhost:3000}"
+      SOUNDARYA_SECURE_COOKIES: "${SOUNDARYA_SECURE_COOKIES:-false}"
+      SOUNDARYA_SMTP_HOST: "${SOUNDARYA_SMTP_HOST:-}"
+      SOUNDARYA_SMTP_PORT: "${SOUNDARYA_SMTP_PORT:-587}"
+      SOUNDARYA_SMTP_FROM: "${SOUNDARYA_SMTP_FROM:-}"
+      SOUNDARYA_SMTP_USERNAME: "${SOUNDARYA_SMTP_USERNAME:-}"
+      SOUNDARYA_SMTP_PASSWORD: "${SOUNDARYA_SMTP_PASSWORD:-}"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - catalog_media:/app/media
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+  storefront:
+    build:
+      context: ./frontend
+      args:
+        SOUNDARYA_API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+volumes:
+  mongo_data:
+  catalog_media:
