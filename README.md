@@ -23,6 +23,8 @@ npm run dev
 
 Open [the local storefront](http://localhost:3000) or [API documentation](http://127.0.0.1:8000/docs). The catalog preview serves fictional products and generated photos. Sign-in requires MongoDB mode.
 
+For a pip-based installation, run `python -m pip install -r requirement.txt` from `backend` in your Python environment. The file pins the API's runtime dependencies from `uv.lock`.
+
 ## Use a local MongoDB database
 
 If you have the local test accounts, run `backend\start-local.cmd` from the repository root, or `.\start-local.cmd` from `backend`. This starts the API on port 8000 with the `soundarya_local_demo` database. Open the storefront at `http://localhost:3000` so the browser origin matches.
@@ -34,10 +36,13 @@ Set the following values in the API terminal, or in an ignored `backend/.env` fi
 ```powershell
 $env:SOUNDARYA_DEMO_CATALOG = 'false'
 $env:SOUNDARYA_MONGO_URI = 'mongodb://127.0.0.1:27017'
+$env:SOUNDARYA_MONGO_DATABASE = 'soundarya_local_demo'
 $env:SOUNDARYA_SITE_ORIGIN = 'http://localhost:3000'
 ```
 
-From `backend`, run `uv run python -m app.create_owner` and supply the credentials at the prompts. Go to [the owner dashboard](http://localhost:3000/owner) to sign in. The database starts with an empty catalog.
+From `backend`, run `uv run python -m app.seed` to add the fictional demo catalog. If you installed with pip, run `python -m app.seed` in that environment. You can rerun the seed command safely because it keeps existing categories, products, and stock quantities.
+
+Run `uv run python -m app.create_owner` from `backend` and supply the credentials at the prompts. Go to [the owner dashboard](http://localhost:3000/owner) to sign in.
 
 To run the same services with Docker, copy `.env.example` to `.env` and run `docker compose up --build`. Create the owner with `docker compose exec api python -m app.create_owner`. The Compose setup is for local development and keeps database access inside the network.
 
